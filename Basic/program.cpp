@@ -1,64 +1,110 @@
 /*
  * File: program.cpp
  * -----------------
- * This file is a stub implementation of the program.h interface
- * in which none of the methods do anything beyond returning a
- * value of the correct type.  Your job is to fill in the bodies
- * of each of these methods with an implementation that satisfies
- * the performance guarantees specified in the assignment.
+ * Implementation of the Program class that stores BASIC program lines
+ * and their parsed statements, along with simple control-flow flags
+ * used during RUN execution.
  */
 
 #include "program.hpp"
-
-
+#include "Utils/error.hpp"
 
 Program::Program() = default;
 
-Program::~Program() = default;
+Program::~Program() {
+    clear();
+}
 
 void Program::clear() {
-    // Replace this stub with your own code
-    //todo
+    // delete any parsed statements
+    for (auto &p : parsedStmts) {
+        delete p.second;
+    }
+    parsedStmts.clear();
+    sourceLines.clear();
+    clearControlFlags();
 }
 
 void Program::addSourceLine(int lineNumber, const std::string &line) {
-    // Replace this stub with your own code
-    //todo
+    // replace or insert source line; clear any previous parsed stmt for this line
+    auto it = parsedStmts.find(lineNumber);
+    if (it != parsedStmts.end()) {
+        delete it->second;
+        parsedStmts.erase(it);
+    }
+    sourceLines[lineNumber] = line;
 }
 
 void Program::removeSourceLine(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto itp = parsedStmts.find(lineNumber);
+    if (itp != parsedStmts.end()) {
+        delete itp->second;
+        parsedStmts.erase(itp);
+    }
+    sourceLines.erase(lineNumber);
 }
 
 std::string Program::getSourceLine(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto it = sourceLines.find(lineNumber);
+    if (it == sourceLines.end()) return "";
+    return it->second;
 }
 
 void Program::setParsedStatement(int lineNumber, Statement *stmt) {
-    // Replace this stub with your own code
-    //todo
+    // must have a source line first
+    if (sourceLines.find(lineNumber) == sourceLines.end()) {
+        delete stmt; // avoid leak
+        error("LINE NUMBER ERROR");
+    }
+    auto it = parsedStmts.find(lineNumber);
+    if (it != parsedStmts.end()) {
+        delete it->second;
+        it->second = stmt;
+    } else {
+        parsedStmts[lineNumber] = stmt;
+    }
 }
 
-//void Program::removeSourceLine(int lineNumber) {
-
 Statement *Program::getParsedStatement(int lineNumber) {
-   // Replace this stub with your own code
-   //todo
+    auto it = parsedStmts.find(lineNumber);
+    if (it == parsedStmts.end()) return nullptr;
+    return it->second;
 }
 
 int Program::getFirstLineNumber() {
-    // Replace this stub with your own code
-    //todo
+    if (sourceLines.empty()) return -1;
+    return sourceLines.begin()->first;
 }
 
 int Program::getNextLineNumber(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto it = sourceLines.upper_bound(lineNumber);
+    if (it == sourceLines.end()) return -1;
+    return it->first;
 }
 
-//more func to add
-//todo
+void Program::requestJump(int lineNumber) {
+    pendingJump = lineNumber;
+}
 
+bool Program::hasPendingJump() const {
+    return pendingJump != -1;
+}
 
+int Program::consumePendingJump() {
+    int t = pendingJump;
+    pendingJump = -1;
+    return t;
+}
+
+void Program::requestStop() {
+    stopFlag = true;
+}
+
+bool Program::shouldStop() const {
+    return stopFlag;
+}
+
+void Program::clearControlFlags() {
+    stopFlag = false;
+    pendingJump = -1;
+}

@@ -9,11 +9,8 @@
 #define _program_h
 
 #include <string>
-#include <vector>
-#include <set>
-#include <unordered_map>
+#include <map>
 #include "statement.hpp"
-
 
 class Statement;
 
@@ -34,119 +31,47 @@ class Program {
 
 public:
 
-/*
- * Constructor: Program
- * Usage: Program program;
- * -----------------------
- * Constructs an empty BASIC program.
- */
-
     Program();
-
-/*
- * Destructor: ~Program
- * Usage: usually implicit
- * -----------------------
- * Frees any heap storage associated with the program.
- */
-
     ~Program();
 
-/*
- * Method: clear
- * Usage: program.clear();
- * -----------------------
- * Removes all lines from the program.
- */
-
+    // Remove all lines and parsed statements
     void clear();
 
-/*
- * Method: addSourceLine
- * Usage: program.addSourceLine(lineNumber, line);
- * -----------------------------------------------
- * Adds a source line to the program with the specified line number.
- * If that line already exists, the text of the line replaces
- * the text of any existing line and the parsed representation
- * (if any) is deleted.  If the line is new, it is added to the
- * program in the correct sequence.
- */
-
+    // Add/replace a source line (full original text including line number)
     void addSourceLine(int lineNumber, const std::string& line);
 
-/*
- * Method: removeSourceLine
- * Usage: program.removeSourceLine(lineNumber);
- * --------------------------------------------
- * Removes the line with the specified number from the program,
- * freeing the memory associated with any parsed representation.
- * If no such line exists, this method simply returns without
- * performing any action.
- */
-
+    // Remove a source line (and its parsed statement if present)
     void removeSourceLine(int lineNumber);
 
-/*
- * Method: getSourceLine
- * Usage: string line = program.getSourceLine(lineNumber);
- * -------------------------------------------------------
- * Returns the program line with the specified line number.
- * If no such line exists, this method returns the empty string.
- */
-
+    // Get stored source line (empty string if missing)
     std::string getSourceLine(int lineNumber);
 
-/*
- * Method: setParsedStatement
- * Usage: program.setParsedStatement(lineNumber, stmt);
- * ----------------------------------------------------
- * Adds the parsed representation of the statement to the statement
- * at the specified line number.  If no such line exists, this
- * method raises an error.  If a previous parsed representation
- * exists, the memory for that statement is reclaimed.
- */
-
+    // Attach parsed statement to an existing line (replacing previous)
     void setParsedStatement(int lineNumber, Statement *stmt);
 
-/*
- * Method: getParsedStatement
- * Usage: Statement *stmt = program.getParsedStatement(lineNumber);
- * ----------------------------------------------------------------
- * Retrieves the parsed representation of the statement at the
- * specified line number.  If no value has been set, this method
- * returns NULL.
- */
-
+    // Retrieve parsed statement pointer (nullptr if none)
     Statement *getParsedStatement(int lineNumber);
 
-/*
- * Method: getFirstLineNumber
- * Usage: int lineNumber = program.getFirstLineNumber();
- * -----------------------------------------------------
- * Returns the line number of the first line in the program.
- * If the program has no lines, this method returns -1.
- */
-
+    // Return first/next line numbers in ascending order
     int getFirstLineNumber();
-
-/*
- * Method: getNextLineNumber
- * Usage: int nextLine = program.getNextLineNumber(lineNumber);
- * ------------------------------------------------------------
- * Returns the line number of the first line in the program whose
- * number is larger than the specified one, which must already exist
- * in the program.  If no more lines remain, this method returns -1.
- */
-
     int getNextLineNumber(int lineNumber);
 
-    //more func to add
-    //todo
+    // Control flow helpers used during RUN
+    void requestJump(int lineNumber);      // set next line to jump to
+    bool hasPendingJump() const;           // whether a jump is pending
+    int consumePendingJump();              // consume and return pending jump
+
+    void requestStop();                    // signal END encountered
+    bool shouldStop() const;               // check END flag
+    void clearControlFlags();              // clear jump and stop flags
 
 private:
+    std::map<int, std::string> sourceLines;      // lineNumber -> full original line
+    std::map<int, Statement*> parsedStmts;       // lineNumber -> parsed statement
 
-    // Fill this in with whatever types and instance variables you need
-    //todo
+    // Control flow state for RUN
+    bool stopFlag = false;
+    int pendingJump = -1;
 };
 
 #endif
